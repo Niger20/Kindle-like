@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, Type, Menu, Search, Bookmark, MoreVertical, RotateCcw, Info, X } from 'lucide-react';
+import { ArrowLeft, Menu, Search, Bookmark, MoreVertical, RotateCcw, Info } from 'lucide-react';
 import { Book } from '../../types/book';
 
 interface ReaderHeaderProps {
@@ -55,8 +55,19 @@ export const ReaderHeader: React.FC<ReaderHeaderProps> = ({
           className="reader-icon-btn"
           onClick={onBack}
           aria-label="Volver a la biblioteca"
+          title="Volver a la biblioteca"
         >
           <ArrowLeft size={22} />
+        </button>
+
+        {/* Table of contents quick access */}
+        <button
+          className="reader-icon-btn"
+          onClick={onOpenToc}
+          title="Tabla de contenidos"
+          aria-label="Tabla de contenidos"
+        >
+          <Menu size={20} />
         </button>
       </div>
 
@@ -68,6 +79,25 @@ export const ReaderHeader: React.FC<ReaderHeaderProps> = ({
       </div>
 
       <div className="reader-header-right">
+        {/* Prominent "Aa" Text Configuration Button */}
+        <button
+          className="reader-icon-btn reader-aa-btn"
+          onClick={onOpenSettings}
+          title="Configurar texto y apariencia (Aa)"
+          aria-label="Configurar texto y apariencia"
+          style={{
+            fontWeight: 800,
+            fontSize: '1.05rem',
+            fontFamily: 'Georgia, serif',
+            letterSpacing: '-0.5px',
+            backgroundColor: 'rgba(109, 93, 251, 0.12)',
+            color: 'var(--color-accent)',
+            border: '1px solid rgba(109, 93, 251, 0.25)',
+          }}
+        >
+          Aa
+        </button>
+
         {/* Toggle Bookmark button */}
         <button
           className={`reader-icon-btn ${isBookmarked ? 'active' : ''}`}
@@ -75,17 +105,7 @@ export const ReaderHeader: React.FC<ReaderHeaderProps> = ({
           title={isBookmarked ? 'Guardado en marcadores' : 'Añadir marcador'}
           aria-label="Marcador"
         >
-          <Bookmark size={20} fill={isBookmarked ? 'currentColor' : 'none'} />
-        </button>
-
-        {/* Aa Reading Settings */}
-        <button
-          className="reader-icon-btn"
-          onClick={onOpenSettings}
-          title="Ajustes de lectura"
-          aria-label="Ajustes de lectura"
-        >
-          <Type size={20} />
+          <Bookmark size={19} fill={isBookmarked ? 'currentColor' : 'none'} />
         </button>
 
         {/* 3-dots Reader Options Menu */}
@@ -94,6 +114,7 @@ export const ReaderHeader: React.FC<ReaderHeaderProps> = ({
             className="reader-icon-btn"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Más opciones"
+            title="Más opciones"
           >
             <MoreVertical size={20} />
           </button>

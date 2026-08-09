@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { BookContent, BookLocation, ContentBlock } from '../../types/book';
+import React, { useEffect, useRef, useCallback, useMemo } from 'react';
+import { BookContent, BookLocation } from '../../types/book';
 import { ReaderSettings, SearchResult, TocItem } from '../../types/reader';
 
 interface ReflowReaderProps {
@@ -12,6 +12,7 @@ interface ReflowReaderProps {
   onRegisterSearchHandler: (handler: (q: string) => Promise<SearchResult[]>) => void;
   onRegisterJumpHandler: (jump: (target: any) => void) => void;
   onRegisterPageNav: (prev: () => void, next: () => void) => void;
+  onToggleControls?: () => void;
 }
 
 export const ReflowReader: React.FC<ReflowReaderProps> = ({
@@ -24,13 +25,17 @@ export const ReflowReader: React.FC<ReflowReaderProps> = ({
   onRegisterSearchHandler,
   onRegisterJumpHandler,
   onRegisterPageNav,
+  onToggleControls,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const isRestoringRef = useRef(false);
   const lastReportedRef = useRef({ chapterIdx: -1, blockId: '', pct: -1 });
   const scrollThrottleRef = useRef<number | null>(null);
 
-  // 1. Load TOC into parent (stable ref via useMemo)
+  // Track touch / click to distinguish taps from text selection
+  const clickStartRef = useRef<{ time: number; x: number; y: number } | null>(null);
+
+  // 1. Load TOC into parent
   const tocItems = useMemo(() => {
     return content.toc.map((t) => ({
       id: t.id,
@@ -43,11 +48,10 @@ export const ReflowReader: React.FC<ReflowReaderProps> = ({
     onTocLoaded(tocItems);
   }, [tocItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 2. Scroll by a viewport-sized "page" amount (not chapter jump)
+  // 2. Scroll by a viewport-sized "page" amount (Kindle page turn ~88% of screen)
   const scrollByPage = useCallback((direction: 1 | -1) => {
     if (!containerRef.current) return;
     const viewportH = containerRef.current.clientHeight;
-    // Scroll ~90% of the visible height for comfortable page-turns
     const scrollAmount = Math.round(viewportH * 0.88);
     containerRef.current.scrollBy({
       top: direction * scrollAmount,
@@ -86,11 +90,10 @@ export const ReflowReader: React.FC<ReflowReaderProps> = ({
       }
     }
 
-    // Clear restoring flag after scroll finishes
     setTimeout(() => { isRestoringRef.current = false; }, 600);
   }, [content.chapters]);
 
-  // 4. Register navigation callbacks with parent (once on mount + when deps change)
+  // 4. Register navigation callbacks
   useEffect(() => {
     onRegisterPageNav(prevPage, nextPage);
   }, [prevPage, nextPage]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -122,12 +125,10 @@ export const ReflowReader: React.FC<ReflowReaderProps> = ({
     onRegisterSearchHandler(searchHandler);
   }, [content]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 5. Throttled scroll tracking — NO state updates, pure refs + callback
+  // 5. Throttled scroll tracking
   const handleScroll = useCallback(() => {
-    // Don't report location while we're programmatically restoring position
     if (isRestoringRef.current) return;
-
-    if (scrollThrottleRef.current) return; // already scheduled
+    if (scrollThrottleRef.current) return;
 
     scrollThrottleRef.current = window.setTimeout(() => {
       scrollThrottleRef.current = null;
@@ -165,7 +166,6 @@ export const ReflowReader: React.FC<ReflowReaderProps> = ({
         }
       }
 
-      // Only report if something actually changed
       const last = lastReportedRef.current;
       if (last.chapterIdx === activeChapterIdx && last.pct === pct && last.blockId === visibleBlockId) {
         return;
@@ -184,17 +184,41 @@ export const ReflowReader: React.FC<ReflowReaderProps> = ({
         percentage: pct,
         location: visibleBlockId || activeChapter?.id,
       });
-    }, 200); // throttle to max 5 reports/sec
+    }, 200);
   }, [content, onLocationChange]);
 
-  // Cleanup throttle timer
   useEffect(() => {
     return () => {
       if (scrollThrottleRef.current) window.clearTimeout(scrollThrottleRef.current);
     };
   }, []);
 
-  // 6. Restore position on initial mount only (run once)
+  // 6. Handle Tap on Screen to Toggle Controls (mobile-first)
+  const handlePointerDown = (e: React.PointerEvent) => {
+    clickStartRef.current = {
+      time: Date.now(),
+      x: e.clientX,
+      y: e.clientY,
+    };
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (!clickStartRef.current) return;
+    const elapsed = Date.now() - clickStartRef.current.time;
+    const diffX = Math.abs(e.clientX - clickStartRef.current.x);
+    const diffY = Math.abs(e.clientY - clickStartRef.current.y);
+
+    // If it was a quick tap without drag (< 300ms, < 10px move) and no text selected
+    if (elapsed < 350 && diffX < 10 && diffY < 10) {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed || selection.toString().length === 0) {
+        onToggleControls?.();
+      }
+    }
+    clickStartRef.current = null;
+  };
+
+  // 7. Restore position on initial mount
   useEffect(() => {
     if (!containerRef.current) return;
     isRestoringRef.current = true;
@@ -203,7 +227,7 @@ export const ReflowReader: React.FC<ReflowReaderProps> = ({
       if (initialBlockId) {
         const el = document.getElementById(initialBlockId);
         if (el) {
-          el.scrollIntoView({ block: 'start' }); // instant, no smooth
+          el.scrollIntoView({ block: 'start' });
           setTimeout(() => { isRestoringRef.current = false; }, 300);
           return;
         }
@@ -213,7 +237,7 @@ export const ReflowReader: React.FC<ReflowReaderProps> = ({
         if (chapter) {
           const el = document.getElementById(chapter.id);
           if (el) {
-            el.scrollIntoView({ block: 'start' }); // instant
+            el.scrollIntoView({ block: 'start' });
           }
         }
       }
@@ -221,16 +245,18 @@ export const ReflowReader: React.FC<ReflowReaderProps> = ({
     }, 100);
 
     return () => clearTimeout(timer);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps — only on mount
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div
       ref={containerRef}
       onScroll={handleScroll}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
       className={`reading-stream font-${settings.font} line-${settings.lineHeight} align-${settings.textAlign} margin-${settings.margins} width-${settings.readingWidth}`}
       style={{ fontSize: `${settings.fontSize}px` }}
     >
-      {/* Seamless Continuous Flow of All Chapters */}
+      {/* Seamless Flow of All Chapters */}
       {content.chapters.map((chapter, chapIdx) => (
         <section
           key={chapter.id}

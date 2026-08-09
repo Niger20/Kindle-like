@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatPercentage } from '../../utils/formatters';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface ReaderFooterProps {
   percentage: number;
@@ -9,6 +10,8 @@ interface ReaderFooterProps {
   visible: boolean;
   onScrub: (percentage: number) => void;
   chapterTitle?: string;
+  onPrevPage?: () => void;
+  onNextPage?: () => void;
 }
 
 export const ReaderFooter: React.FC<ReaderFooterProps> = ({
@@ -19,6 +22,8 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
   visible,
   onScrub,
   chapterTitle,
+  onPrevPage,
+  onNextPage,
 }) => {
   return (
     <>
@@ -32,6 +37,7 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
 
       {/* Full interactive footer when controls are visible */}
       <footer className={`reader-footer ${visible ? '' : 'hidden'}`}>
+        {/* Progress Slider Row */}
         <div className="reader-progress-row">
           <input
             type="range"
@@ -46,18 +52,39 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
           <span className="reader-progress-text">{formatPercentage(percentage)}</span>
         </div>
 
-        <div className="reader-footer-info">
-          <span>{chapterTitle || 'Leyendo'}</span>
+        {/* Page navigation & info row */}
+        <div className="reader-footer-nav-row">
+          {/* Left: Previous page button */}
+          <button
+            className="reader-footer-nav-btn prev"
+            onClick={onPrevPage}
+            aria-label="Página anterior"
+            title="Página anterior"
+          >
+            <ChevronLeft size={20} />
+            <span>Anterior</span>
+          </button>
 
-          <div>
+          {/* Center: Info */}
+          <div className="reader-footer-center-info">
+            <span className="reader-footer-chapter-text">{chapterTitle || 'Leyendo'}</span>
             {totalPages && totalPages > 1 ? (
-              <span>Página {currentPage || 1} de {totalPages}</span>
-            ) : timeRemainingMinutes && timeRemainingMinutes > 0 ? (
-              <span>~{timeRemainingMinutes} min restantes</span>
+              <span className="reader-footer-sub-text">Pág. {currentPage || 1} de {totalPages}</span>
             ) : (
-              <span>{formatPercentage(percentage)} completado</span>
+              <span className="reader-footer-sub-text">{formatPercentage(percentage)} leído</span>
             )}
           </div>
+
+          {/* Right: Next page button */}
+          <button
+            className="reader-footer-nav-btn next"
+            onClick={onNextPage}
+            aria-label="Página siguiente"
+            title="Página siguiente"
+          >
+            <span>Siguiente</span>
+            <ChevronRight size={20} />
+          </button>
         </div>
       </footer>
     </>

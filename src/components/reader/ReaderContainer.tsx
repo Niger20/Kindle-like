@@ -13,7 +13,7 @@ import { PdfReader } from './PdfReader';
 import { PdfReflowExtractor } from '../../utils/pdfReflowExtractor';
 import { EpubReflowExtractor } from '../../utils/epubReflowExtractor';
 import { ProgressService } from '../../storage/progressService';
-import { ChevronLeft, ChevronRight, BookOpen, Layers } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Layers, Menu } from 'lucide-react';
 
 interface ReaderContainerProps {
   book: Book;
@@ -40,7 +40,7 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
   onResetProgress,
   onDeleteRequest,
 }) => {
-  // Controls overlay visibility
+  // Controls overlay visibility (starts visible)
   const [controlsVisible, setControlsVisible] = useState(true);
   const autoHideTimerRef = useRef<number | null>(null);
 
@@ -95,7 +95,7 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
     const processBook = async () => {
       try {
         if (book.format === 'pdf') {
-          setExtractionStage('Extrayendo texto y eliminando márgenes...');
+          setExtractionStage('Extrayendo texto y adaptando a Kindle...');
           const content = await PdfReflowExtractor.extractReflowContent(
             fileBlob,
             book.title,
@@ -154,7 +154,6 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
         }
       } catch (err) {
         console.error('Error normalizing document:', err);
-        // Fallback to original PDF viewer if it was a PDF
         if (book.format === 'pdf') {
           setViewMode('original');
         }
@@ -183,7 +182,7 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
     setIsBookmarked(found);
   }, [currentLocation, bookmarks]);
 
-  // Auto-hide controls timer
+  // Auto-hide controls timer (comfortable 6 seconds)
   const resetAutoHideTimer = useCallback(() => {
     if (autoHideTimerRef.current) {
       window.clearTimeout(autoHideTimerRef.current);
@@ -191,7 +190,7 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
     if (!isSettingsOpen && !isTocOpen && !isSearchOpen && !isBookmarksOpen && !isDetailsOpen) {
       autoHideTimerRef.current = window.setTimeout(() => {
         setControlsVisible(false);
-      }, 4500);
+      }, 6000);
     }
   }, [isSettingsOpen, isTocOpen, isSearchOpen, isBookmarksOpen, isDetailsOpen]);
 
@@ -204,9 +203,9 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
     };
   }, [controlsVisible, resetAutoHideTimer]);
 
-  const toggleControls = () => {
+  const toggleControls = useCallback(() => {
     setControlsVisible((prev) => !prev);
-  };
+  }, []);
 
   // Keyboard navigation
   useEffect(() => {
@@ -226,7 +225,7 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSettingsOpen, isTocOpen, isSearchOpen, isBookmarksOpen, isDetailsOpen]);
+  }, [isSettingsOpen, isTocOpen, isSearchOpen, isBookmarksOpen, isDetailsOpen, toggleControls]);
 
   // Location change -> save debounced
   const handleLocationChange = (loc: BookLocation) => {
@@ -282,14 +281,11 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
     }
   };
 
-  // Whether current mode is the scrollable reflow reader (vs paginated PDF canvas)
   const isReflowMode = viewMode === 'reflow' && normalizedContent != null;
 
   return (
-    <div
-      className={`reader-wrapper reader-theme-${settings.theme}`}
-    >
-      {/* Top Header */}
+    <div className={`reader-wrapper reader-theme-${settings.theme}`}>
+      {/* Top Header with prominent Aa button */}
       <ReaderHeader
         book={book}
         currentChapter={currentLocation.chapterTitle}
@@ -319,7 +315,6 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
 
       {/* Main Reading Viewport */}
       <main className="reader-viewport" style={isReflowMode ? { overflow: 'visible' } : undefined}>
-        {/* Loading / Extraction State */}
         {isExtracting ? (
           <div
             style={{
@@ -371,32 +366,12 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
           </div>
         ) : (
           <>
-            {/* Touch Zones — only for paginated PDF viewer, NOT for scrollable reflow */}
-            {!isReflowMode && (
-              <div className="reader-touch-zones">
-                <div
-                  className="touch-zone touch-zone-prev"
-                  onClick={() => prevPageRef.current?.()}
-                  title="Página anterior"
-                />
-                <div
-                  className="touch-zone touch-zone-center"
-                  onClick={toggleControls}
-                  title="Mostrar / ocultar controles"
-                />
-                <div
-                  className="touch-zone touch-zone-next"
-                  onClick={() => nextPageRef.current?.()}
-                  title="Página siguiente"
-                />
-              </div>
-            )}
-
-            {/* Desktop Navigation Buttons */}
+            {/* Desktop Navigation Floating Chevrons */}
             <button
               className="reader-nav-btn reader-nav-prev"
               onClick={() => prevPageRef.current?.()}
               aria-label="Página anterior"
+              title="Página anterior"
             >
               <ChevronLeft size={30} />
             </button>
@@ -404,6 +379,7 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
               className="reader-nav-btn reader-nav-next"
               onClick={() => nextPageRef.current?.()}
               aria-label="Página siguiente"
+              title="Página siguiente"
             >
               <ChevronRight size={30} />
             </button>
@@ -427,6 +403,7 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
                 onRegisterSearchHandler={(search) => {
                   searchHandlerRef.current = search;
                 }}
+                onToggleControls={toggleControls}
               />
             ) : fileBlob && book.format === 'pdf' ? (
               <PdfReader
@@ -451,7 +428,41 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
         )}
       </main>
 
-      {/* Footer Progress */}
+      {/* Floating Bottom Kindle Buttons (always visible on phone for easy thumb tapping) */}
+      <div className={`reader-floating-nav ${controlsVisible ? 'with-footer' : ''}`}>
+        <button
+          className="reader-floating-btn prev"
+          onClick={() => prevPageRef.current?.()}
+          aria-label="Página anterior"
+          title="Página anterior"
+        >
+          <ChevronLeft size={22} />
+        </button>
+
+        {/* Center tap pill to open menu anytime */}
+        {!controlsVisible && (
+          <button
+            className="reader-floating-menu-trigger"
+            onClick={toggleControls}
+            aria-label="Mostrar controles"
+            title="Mostrar controles"
+          >
+            <Menu size={16} />
+            <span>Menú</span>
+          </button>
+        )}
+
+        <button
+          className="reader-floating-btn next"
+          onClick={() => nextPageRef.current?.()}
+          aria-label="Página siguiente"
+          title="Página siguiente"
+        >
+          <ChevronRight size={22} />
+        </button>
+      </div>
+
+      {/* Footer Progress & Page Navigation */}
       <ReaderFooter
         percentage={currentLocation.percentage}
         currentPage={currentLocation.page}
@@ -459,9 +470,11 @@ export const ReaderContainer: React.FC<ReaderContainerProps> = ({
         chapterTitle={currentLocation.chapterTitle}
         visible={controlsVisible}
         onScrub={(pct) => jumpHandlerRef.current?.(pct)}
+        onPrevPage={() => prevPageRef.current?.()}
+        onNextPage={() => nextPageRef.current?.()}
       />
 
-      {/* PDF View Mode Switcher pill (Reflow vs Original) */}
+      {/* PDF View Mode Switcher (Reflow vs Original Canvas) */}
       {book.format === 'pdf' && !isExtracting && (
         <div
           style={{
