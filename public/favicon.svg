@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="lumaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7C6DFA"/>
+      <stop offset="100%" stop-color="#5544DF"/>
+    </linearGradient>
+    <linearGradient id="warmPage" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F4EFE6"/>
+    </linearGradient>
+  </defs>
+  <!-- Background rounded squircle -->
+  <rect width="512" height="512" rx="128" fill="url(#lumaGrad)"/>
+  
+  <!-- Stylized Open Book with Luma Glow -->
+  <g transform="translate(106, 126)">
+    <!-- Book back pages shadow -->
+    <path d="M150 250 C100 230 40 232 0 242 L0 60 C40 50 100 48 150 70 Z" fill="#E2DCFC" opacity="0.4"/>
+    <path d="M150 250 C200 230 260 232 300 242 L300 60 C260 50 200 48 150 70 Z" fill="#E2DCFC" opacity="0.4"/>
+    
+    <!-- Book Left Page -->
+    <path d="M150 240 C95 218 45 220 10 230 L10 50 C45 40 95 38 150 60 Z" fill="url(#warmPage)"/>
+    <!-- Book Right Page -->
+    <path d="M150 240 C205 218 255 220 290 230 L290 50 C255 40 205 38 150 60 Z" fill="url(#warmPage)"/>
+    
+    <!-- Spine divider line -->
+    <line x1="150" y1="60" x2="150" y2="240" stroke="#7C6DFA" stroke-width="4" stroke-linecap="round"/>
+    
+    <!-- Reading Lines Left Page -->
+    <line x1="38" y1="85" x2="122" y2="93" stroke="#D1CBD9" stroke-width="6" stroke-linecap="round"/>
+    <line x1="38" y1="115" x2="122" y2="123" stroke="#D1CBD9" stroke-width="6" stroke-linecap="round"/>
+    <line x1="38" y1="145" x2="105" y2="151" stroke="#D1CBD9" stroke-width="6" stroke-linecap="round"/>
+    <line x1="38" y1="175" x2="122" y2="183" stroke="#D1CBD9" stroke-width="6" stroke-linecap="round"/>
+
+    <!-- Reading Lines Right Page -->
+    <line x1="178" y1="93" x2="262" y2="85" stroke="#D1CBD9" stroke-width="6" stroke-linecap="round"/>
+    <line x1="178" y1="123" x2="262" y2="115" stroke="#D1CBD9" stroke-width="6" stroke-linecap="round"/>
+    <line x1="178" y1="151" x2="245" y2="145" stroke="#D1CBD9" stroke-width="6" stroke-linecap="round"/>
+    <line x1="178" y1="183" x2="262" y2="175" stroke="#D1CBD9" stroke-width="6" stroke-linecap="round"/>
+
+    <!-- Bookmark ribbon -->
+    <path d="M150 40 L168 18 L168 110 L150 96 L132 110 L132 18 Z" fill="#FFAA2C"/>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+{
+  "name": "Luma Reader",
+  "short_name": "Luma",
+  "description": "Lector digital personal y privado para PDF, EPUB y TXT. Sin servidores, 100% offline en tu dispositivo.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F5F0",
+  "theme_color": "#F7F5F0",
+  "categories": ["books", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
